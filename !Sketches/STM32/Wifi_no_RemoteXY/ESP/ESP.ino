@@ -11,7 +11,7 @@ unsigned long lastSyncAttempt = 0;
 unsigned long lastPingSent = 0;
 bool waitingForPong = false;
 
-const char indexHtml[] PROGMEM = R"rawliteral(
+constexpr char indexHtml[] = R"rawliteral(
 <!DOCTYPE html>
 <html lang="ru">
 

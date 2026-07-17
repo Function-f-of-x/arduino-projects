@@ -1,6 +1,6 @@
 {
   "port": "COM26",
-  "configuration": "pnum=BLUEPILL_F103C6,xserial=generic,usb=none,xusb=FS,opt=oslto,dbg=none,rtlib=nanofp,upload_method=OpenOCDSTLink",
+  "configuration": "pnum=BLUEPILL_F103C6,xserial=generic,usb=none,xusb=FS,opt=oslto,dbg=none,rtlib=nano,upload_method=OpenOCDSTLink",
   "output": "build",
   "board": "STMicroelectronics:stm32:GenF1",
   "programmer": "",

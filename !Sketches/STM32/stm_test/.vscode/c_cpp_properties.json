@@ -3,7 +3,7 @@
     {
       "name": "Arduino",
       "includePath": [
-        "c:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\Arduino\\!Sketches\\libraries/**",
+        "c:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\!Sketches\\libraries/**",
         "C:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\!Sketches\\STM32\\stm_test/**",
         "C:\\Users\\Klim\\AppData\\Local\\Arduino15\\packages\\STMicroelectronics\\hardware\\stm32\\2.12.0\\cores\\arduino\\avr/**",
         "C:\\Users\\Klim\\AppData\\Local\\Arduino15\\packages\\STMicroelectronics\\hardware\\stm32\\2.12.0\\cores\\arduino\\stm32/**",
@@ -88,9 +88,9 @@
         "-IC:\\Users\\Klim\\AppData\\Local\\Arduino15\\packages\\STMicroelectronics\\hardware\\stm32\\2.12.0\\cores\\arduino",
         "-IC:\\Users\\Klim\\AppData\\Local\\Arduino15\\packages\\STMicroelectronics\\hardware\\stm32\\2.12.0\\variants\\STM32F1xx\\F103C4T_F103C6(T-U)",
         "-IC:\\Users\\Klim\\AppData\\Local\\Arduino15\\packages\\STMicroelectronics\\hardware\\stm32\\2.12.0\\libraries\\SrcWrapper\\src",
-        "C:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\!Sketches\\STM32\\stm_test\\build\\sketch\\requiredLibraries.cpp",
+        "C:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\!Sketches\\STM32\\stm_test\\build\\sketch\\stm_test.ino.cpp",
         "-o",
-        "C:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\!Sketches\\STM32\\stm_test\\build\\sketch\\requiredLibraries.cpp.o"
+        "C:\\Users\\Klim\\VS Coding\\GitHub\\arduino-projects\\!Sketches\\STM32\\stm_test\\build\\sketch\\stm_test.ino.cpp.o"
       ],
       "defines": [
         "VECT_TAB_OFFSET=0x0",

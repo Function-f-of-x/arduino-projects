@@ -1,12 +1,10 @@
 void setup() {
-  pinMode(LED_BUILTIN, OUTPUT);
   Serial.begin(115200);
-  Serial.println("IT WORKS!!!!!!!!");
+  pinMode(PC13, OUTPUT);
 }
 
 void loop() {
-  digitalWrite(LED_BUILTIN, LOW);
-  delay(1000);
-  digitalWrite(LED_BUILTIN, HIGH);
+  Serial.println("alive");
+  digitalWrite(PC13, !digitalRead(PC13));
   delay(1000);
 }
