@@ -1,4 +1,7 @@
 #include <Arduino.h>
+#include <ESP8266WebServer.h>
+#include <ESP8266WiFi.h>
+#include <secrets.h>
 
 void serialPOST(String msg);
 String serialGET();
@@ -6,11 +9,8 @@ void handleRoot();
 void handleToggle();
 void handleStatus();
 
-#include <ESP8266WebServer.h>
-#include <ESP8266WiFi.h>
-
-const char* ssid = "REDACTED";
-const char* password = "REDACTED";
+const char* ssid = WIFI_SSID;
+const char* password = WIFI_PASSWORD;
 
 ESP8266WebServer server(80);
 bool ledState = false;
