@@ -1,22 +1,22 @@
 #include <Arduino.h>
 
-void serialPOST(String msg);
-String serialGET();
-
 #define LED_LOW HIGH
 #define LED_HIGH LOW
 
+void serialPOST(String msg);
+String serialGET();
 HardwareSerial Serial2(PA3, PA2);
 
+unsigned long checkTimer;
+unsigned long waitTimer;
+
+bool isWaiting = false;
 bool ledState = false;
-unsigned long lastStatusSend = 0;
-unsigned long lastPingReceived = 0;
 bool espConnected = false;
 
 void setup() {
   pinMode(LED_BUILTIN, OUTPUT);
   digitalWrite(LED_BUILTIN, LED_LOW);
-  delay(500);
 
   Serial2.begin(115200);
   serialPOST("READY");
@@ -30,34 +30,25 @@ void loop() {
       ledState = true;
       digitalWrite(LED_BUILTIN, LED_HIGH);
       serialPOST("ON");
-      espConnected = true;
-      lastPingReceived = millis();
     } else if (msg == "OFF") {
       ledState = false;
       digitalWrite(LED_BUILTIN, LED_LOW);
       serialPOST("OFF");
-      espConnected = true;
-      lastPingReceived = millis();
     } else if (msg == "TOGGLE") {
       ledState = !ledState;
       digitalWrite(LED_BUILTIN, ledState ? LED_HIGH : LED_LOW);
       serialPOST(ledState ? "ON" : "OFF");
-      espConnected = true;
-      lastPingReceived = millis();
-    } else if (msg == "PING") {
-      serialPOST("PONG");
-      espConnected = true;
-      lastPingReceived = millis();
     }
   }
 
-  if (millis() - lastStatusSend > 5000) {
-    serialPOST(ledState ? "ON" : "OFF");
-    lastStatusSend = millis();
+  if (!isWaiting && millis() - checkTimer >= 1000) {
+    serialPOST("CHECK");
+    isWaiting = true;
+    waitTimer = millis();
   }
-
-  if (millis() - lastPingReceived > 5000 && lastPingReceived > 0) {
+  if (isWaiting && millis() - waitTimer >= 200) {
     espConnected = false;
+    isWaiting = false;
   }
 }
 
@@ -66,6 +57,9 @@ void serialPOST(String msg) {
 }
 
 String serialGET() {
+  checkTimer = millis();
+  isWaiting = false;
+  espConnected = true;
   String msg = Serial2.readStringUntil('\n');
   if (msg.startsWith("GET:")) {
     return "";
@@ -75,4 +69,3 @@ String serialGET() {
   Serial2.println("GET:" + msg);
   return msg;
 }
-

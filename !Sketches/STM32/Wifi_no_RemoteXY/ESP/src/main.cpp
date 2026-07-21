@@ -6,34 +6,49 @@
 
 void serialPOST(String msg);
 String serialGET();
+bool scanNetworks();
 void handleRoot();
 void handleToggle();
 void handleStatus();
+
+unsigned long connectionTimer;
+unsigned long checkTimer;
+unsigned long waitTimer;
 
 const char* ssid = WIFI_SSID;
 const char* password = WIFI_PASSWORD;
 
 ESP8266WebServer server(80);
+
+bool isWaiting = false;
+bool isNormalMode = false;
 bool ledState = false;
 bool stmConnected = false;
-unsigned long lastSyncAttempt = 0;
-unsigned long lastPingSent = 0;
-bool waitingForPong = false;
 
 void setup() {
   Serial.begin(115200);
-  delay(1000);
+  Serial.println("\n");  // to divide 74880 baud bootlog garbage from communication
 
   WiFi.mode(WIFI_STA);
-  WiFi.begin(ssid, password);
-  while (WiFi.status() != WL_CONNECTED) {
-    serialPOST("CONNECTING");
-    if (Serial.available()) {
-      serialGET();
+  isNormalMode = scanNetworks();
+  if (isNormalMode) {
+    WiFi.begin(ssid, password);
+    while (WiFi.status() != WL_CONNECTED) {
+      if (Serial.available()) {
+        serialGET();
+      }
+      if (millis() - connectionTimer >= 60000) {
+        isNormalMode = false;
+        break;
+      }
     }
-    delay(500);
   }
-  serialPOST("READY:" + WiFi.localIP().toString());
+  if (!isNormalMode) {
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("STM32", password);
+  }
+
+  serialPOST("READY:" + isNormalMode ? WiFi.localIP().toString() : WiFi.softAPIP().toString());
 
   server.on("/", handleRoot);
   server.on("/toggle", handleToggle);
@@ -52,22 +67,17 @@ void loop() {
     } else if (msg == "OFF") {
       ledState = false;
       stmConnected = true;
-    } else if (msg == "PONG") {
-      waitingForPong = false;
-      stmConnected = true;
     }
   }
 
-  if (millis() - lastSyncAttempt > 1000) {
-    lastSyncAttempt = millis();
-    if (!waitingForPong) {
-      serialPOST("PING");
-      waitingForPong = true;
-      lastPingSent = millis();
-    } else if (millis() - lastPingSent > 3000) {
-      stmConnected = false;
-      waitingForPong = false;
-    }
+  if (!isWaiting && millis() - checkTimer >= 1000) {
+    serialPOST("CHECK");
+    isWaiting = true;
+    waitTimer = millis();
+  }
+  if (isWaiting && millis() - waitTimer >= 200) {
+    stmConnected = false;
+    isWaiting = false;
   }
 }
 
@@ -76,6 +86,9 @@ void serialPOST(String msg) {
 }
 
 String serialGET() {
+  checkTimer = millis();
+  isWaiting = false;
+  stmConnected = true;
   String msg = Serial.readStringUntil('\n');
   if (msg.startsWith("GET:")) {
     return "";
@@ -84,6 +97,29 @@ String serialGET() {
   msg.trim();
   Serial.println("GET:" + msg);
   return msg;
+}
+
+bool scanNetworks() {
+  int networkCount = WiFi.scanNetworks();
+  String ssidList = "";
+
+  if (networkCount == 0) {
+    return false;
+  } else {
+    for (int i = 0; i < networkCount; ++i) {
+      ssidList += WiFi.SSID(i);
+      ssidList += ":";
+    }
+  }
+
+  ssidList.remove(ssidList.length() - 1);
+  serialPOST("LIST:" + ssidList);
+
+  if (ssidList.indexOf(ssid) != -1) {
+    return true;
+  } else {
+    return false;
+  }
 }
 
 void handleRoot() {
