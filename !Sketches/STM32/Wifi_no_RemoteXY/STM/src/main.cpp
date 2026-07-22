@@ -1,5 +1,7 @@
 #include <Arduino.h>
 
+#define DEBUG_MODE
+
 #define LED_LOW HIGH
 #define LED_HIGH LOW
 
@@ -34,10 +36,6 @@ void loop() {
       ledState = false;
       digitalWrite(LED_BUILTIN, LED_LOW);
       serialPOST("OFF");
-    } else if (msg == "TOGGLE") {
-      ledState = !ledState;
-      digitalWrite(LED_BUILTIN, ledState ? LED_HIGH : LED_LOW);
-      serialPOST(ledState ? "ON" : "OFF");
     }
   }
 
@@ -61,11 +59,19 @@ String serialGET() {
   isWaiting = false;
   espConnected = true;
   String msg = Serial2.readStringUntil('\n');
-  if (msg.startsWith("GET:")) {
+  if (msg.startsWith("GET:") || msg.startsWith("GET:")) {
     return "";
   }
   msg.replace("POST:", "");
   msg.trim();
   Serial2.println("GET:" + msg);
   return msg;
+}
+
+void serialDEBUG(String msg) {
+#ifndef DEBUG_MODE
+  return;
+#endif
+
+  Serial2.println("DEBUG:" + msg);
 }

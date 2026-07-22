@@ -74,40 +74,53 @@
   </div>
   <p id="status">Загрузка...</p>
   <script>
+    const webSocket = new WebSocket('ws://' + window.location.hostname + ':81');
+
     let isLedOn = false;
     let status = document.getElementById('status');
-    async function toggleLED() {
-      isLedOn = !isLedOn;
-      const btn = document.getElementById('led-btn');
-      btn.textContent = isLedOn ? 'ON' : 'OFF';
-      btn.classList.toggle('on', isLedOn);
-      status.textContent = 'Отправка команды...';
-      try {
-        const response = await fetch('/toggle?state=' + (isLedOn ? '1' : '0'));
-        const data = await response.json();
-        status.textContent = data.message;
-      } catch (e) {
-        status.textContent = 'Ошибка связи!';
+    let button = document.getElementById('led-btn');
+    let wsConnected = false;
+
+    webSocket.onopen = () => {
+      wsConnected = true;
+      updateStatus();
+    }
+
+    webSocket.onclose = () => {
+      wsConnected = false;
+    }
+
+    webSocket.onmessage = (event) => {
+      const data = JSON.parse(event.data);
+      let command = data.serverCommand;
+      if (command == "toggle") {
+        let state = data.state;
+        isLedOn = state == 1 ? true : false;
+        button.classList.toggle('on', isLedOn);
+        button.textContent = isLedOn ? "ON" : "OFF";
+        status.textContent = "Кнопка обновлена!";
+        updateStatus();
+      } else if (command == "renponseStatus") {
+        status.textContent = wsConnected ? (data.stmConnected ? "Всё подключено!" : "STM отключён") : "Ошибка связи с ESP";
+      }
+    }
+
+    function toggleLED() {
+      if (wsConnected) {
         isLedOn = !isLedOn;
-        btn.textContent = isLedOn ? 'ON' : 'OFF';
-        btn.classList.toggle('on', isLedOn);
+        button.classList.toggle('on', isLedOn);
+        button.textContent = isLedOn ? "ON" : "OFF";
+        webSocket.send(JSON.stringify({ clientCommand: "toggle", state: Number(isLedOn) }))
+        status.textContent = "Команда отправлена"
       }
+      updateStatus();
     }
-    async function getStatus() {
-      try {
-        const response = await fetch('/status');
-        const data = await response.json();
-        isLedOn = data.state === 1;
-        const btn = document.getElementById('led-btn');
-        btn.textContent = isLedOn ? 'ON' : 'OFF';
-        btn.classList.toggle('on', isLedOn);
-        status.textContent = 'Подключено';
-      } catch (e) {
-        status.textContent = 'Нет связи с ESP';
-      }
+
+    async function updateStatus() {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      webSocket.send(JSON.stringify({ clientCommand: "reqestStatus" }))
     }
-    getStatus();
-    setInterval(getStatus, 2000);
+
   </script>
 </body>
 
