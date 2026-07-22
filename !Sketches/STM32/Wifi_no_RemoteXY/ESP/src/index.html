@@ -100,7 +100,7 @@
         button.textContent = isLedOn ? "ON" : "OFF";
         status.textContent = "Кнопка обновлена!";
         updateStatus();
-      } else if (command == "renponseStatus") {
+      } else if (command == "responseStatus") {
         status.textContent = wsConnected ? (data.stmConnected ? "Всё подключено!" : "STM отключён") : "Ошибка связи с ESP";
       }
     }
@@ -117,8 +117,10 @@
     }
 
     async function updateStatus() {
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      webSocket.send(JSON.stringify({ clientCommand: "reqestStatus" }))
+      if (wsConnected) {
+        await new Promise(resolve => setTimeout(resolve, 2000));
+        webSocket.send(JSON.stringify({ clientCommand: "requestStatus" }))
+      }
     }
 
   </script>
