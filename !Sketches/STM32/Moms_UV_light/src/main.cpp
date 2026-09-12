@@ -1,7 +1,4 @@
 #include <Arduino.h>
-
-void drawUI(int passedTime, int fullTime, bool isPressed);
-
 #include <U8g2lib.h>
 #include <Wire.h>
 
@@ -12,6 +9,8 @@ void drawUI(int passedTime, int fullTime, bool isPressed);
 #define SDA_PIN PB7
 #define PRESSED (currentState == !HIGH && lastState == !LOW)
 #define RELEASED (currentState == !LOW && lastState == !HIGH)
+
+void drawUI(int passedTime, int fullTime, bool isPressed);
 
 const int8_t sin_table[60] = {
     0, 10, 20, 31, 41, 50, 59, 67, 74, 81, 87, 92, 95, 98, 99, 100, 99, 98, 95, 92,
