@@ -17,7 +17,6 @@ if exist "%targetDir%" (
 )
 
 xcopy "%templateDir%" "%targetDir%\" /E /I /Q
-ren "%targetDir%\Arduino Uno.ino" "%projectName%.ino"
 
 code "%targetDir%"
 
