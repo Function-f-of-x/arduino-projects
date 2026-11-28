@@ -94,7 +94,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length)
     }
     case WStype_TEXT: {
       JsonDocument json;
-      if (deserializeJson(json, payload /* this IS null terminated */)) {
+      if (deserializeJson(json, payload)) {
         serialDEBUG("WS:JSON_PARSING_ERROR");
         break;
       }

@@ -1,4 +1,6 @@
 #include <Arduino.h>
+#include <RTCLib.h>
+#include <fmt.h>
 
 #define DEBUG_MODE
 
@@ -8,6 +10,7 @@ Uart ESPSerial(PA3, PA2);
 
 unsigned long checkTimer;
 unsigned long waitTimer;
+unsigned long timestampTimer;
 
 bool isWaiting = false;
 bool espConnected = false;
