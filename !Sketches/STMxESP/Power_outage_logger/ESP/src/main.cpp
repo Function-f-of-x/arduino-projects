@@ -5,6 +5,8 @@
 #include <WebSocketsServer.h>
 #include <index.h>
 #include <secrets.h>
+#include <coredecls.h>
+#include <time.h>
 
 #define DEBUG_MODE
 
@@ -28,6 +30,7 @@ WebSocketsServer webSocket = WebSocketsServer(81);
 bool isWaiting = false;
 bool isNormalMode = false;
 bool stmConnected = false;
+bool isNtpSynced = false;
 
 void setup() {
   Serial.begin(115200);
@@ -53,8 +56,11 @@ void setup() {
     WiFi.softAP("STM32", password);
   }
 
+  configTzTime("EET-2EEST,M3.5.0/3,M10.5.0/4", "pool.ntp.org", "ru.pool.ntp.org");
+  settimeofday_cb([]() -> void {});
+  
   serialPOST("READY:" + isNormalMode ? WiFi.localIP().toString() : WiFi.softAPIP().toString());
-
+  
   server.on("/", handleRoot);
   server.begin();
 
@@ -69,6 +75,10 @@ void loop() {
   if (Serial.available()) {
     String msg = serialGET();
     
+    if (msg == "REQUEST_TIME") {
+      time_t now = time(nullptr);
+      
+    }
   }
 
   if (!isWaiting && millis() - checkTimer >= 1000) {
