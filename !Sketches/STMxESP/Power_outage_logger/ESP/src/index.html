@@ -6,10 +6,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Title</title>
   <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      background: #0f172a;
+      color: #eee;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+    }
   </style>
 </head>
 
 <body>
+  <div id="container">
+    
+  </div>
   <script>
     const webSocket = new WebSocket('ws://' + window.location.hostname + ':81');
 
@@ -25,6 +43,7 @@
 
     webSocket.onmessage = (event) => {
       const data = JSON.parse(event.data);
+
     }
 
   </script>

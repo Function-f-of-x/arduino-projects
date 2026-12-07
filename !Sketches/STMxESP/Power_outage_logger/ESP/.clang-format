@@ -1,0 +1,6 @@
+BreakStringLiterals: false
+ColumnLimit: 170
+PointerAlignment: Left
+ReferenceAlignment: Pointer
+DerivePointerAlignment: false
+

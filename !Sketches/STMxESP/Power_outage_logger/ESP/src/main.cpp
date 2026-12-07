@@ -2,11 +2,14 @@
 #include <ArduinoJson.h>
 #include <ESP8266WebServer.h>
 #include <ESP8266WiFi.h>
+#include <LittleFS.h>
 #include <WebSocketsServer.h>
+#include <coredecls.h>
+#include <cstdint>
 #include <index.h>
 #include <secrets.h>
-#include <coredecls.h>
 #include <time.h>
+
 
 #define DEBUG_MODE
 
@@ -34,51 +37,61 @@ bool isNtpSynced = false;
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("\n\n");  // to divide 74880 baud bootlog garbage from the actual communication
+  Serial.println("\n\n"); // to divide 74880 baud bootlog garbage from the actual communication
 
-  WiFi.mode(WIFI_STA);
-  isNormalMode = scanNetworks();
-  if (isNormalMode) {
-    WiFi.begin(ssid, password);
-    connectionTimer = millis();
-    while (WiFi.status() != WL_CONNECTED) {
-      if (Serial.available()) {
-        serialGET();
-      }
-      if (millis() - connectionTimer >= 60000) {
-        isNormalMode = false;
-        break;
-      }
-    }
-  }
-  if (!isNormalMode) {
-    WiFi.mode(WIFI_AP);
-    WiFi.softAP("STM32", password);
+  if (!LittleFS.begin()) {
+    serialPOST("FAIL:LITTLEFS");
+    while (true) {}
   }
 
-  configTzTime("EET-2EEST,M3.5.0/3,M10.5.0/4", "pool.ntp.org", "ru.pool.ntp.org");
-  settimeofday_cb([]() -> void {});
-  
-  serialPOST("READY:" + isNormalMode ? WiFi.localIP().toString() : WiFi.softAPIP().toString());
-  
-  server.on("/", handleRoot);
-  server.begin();
+  // WiFi.mode(WIFI_STA);
+  // isNormalMode = scanNetworks();
+  // if (isNormalMode) {
+  //   WiFi.begin(ssid, password);
+  //   connectionTimer = millis();
+  //   while (WiFi.status() != WL_CONNECTED) {
+  //     if (Serial.available() != 0) {
+  //       serialGET();
+  //     }
+  //     if (millis() - connectionTimer >= 60000) {
+  //       isNormalMode = false;
+  //       break;
+  //     }
+  //   }
+  // }
+  // if (!isNormalMode) {
+  //   WiFi.mode(WIFI_AP);
+  //   WiFi.softAP("STM32", password);
+  // }
 
-  webSocket.begin();
-  webSocket.onEvent(webSocketEvent);
+  // configTzTime("EET-2EEST,M3.5.0/3,M10.5.0/4", "pool.ntp.org", "ru.pool.ntp.org");
+  // connectionTimer = millis();
+
+  // settimeofday_cb([&]() -> void { isNtpSynced = true; });
+
+  serialPOST("READY"); //+ (isNormalMode ? WiFi.localIP().toString() : WiFi.softAPIP().toString()));
+
+  // server.on("/", handleRoot);
+  // server.begin();
+
+  // webSocket.begin();
+  // webSocket.onEvent(webSocketEvent);
 }
 
 void loop() {
-  server.handleClient();
-  webSocket.loop();
+  // server.handleClient();
+  // webSocket.loop();
 
-  if (Serial.available()) {
+  if (Serial.available() != 0) {
     String msg = serialGET();
-    
-    if (msg == "REQUEST_TIME") {
-      time_t now = time(nullptr);
-      
-    }
+
+    // if (msg == "REQUEST_TIME") {
+    //   if (!isNormalMode || millis() - connectionTimer >= 15000) {
+    //     serialPOST("NTP_NOT_AVAILABLE");
+    //   } else if (isNtpSynced) {
+    //     serialPOST("PROVIDE_TIME:" + String(time(nullptr)));
+    //   }
+    // }
   }
 
   if (!isWaiting && millis() - checkTimer >= 1000) {
@@ -92,33 +105,30 @@ void loop() {
   }
 }
 
-void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length) {
+void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, [[maybe_unused]] size_t length) {
   switch (type) {
-    case WStype_DISCONNECTED: {
-      serialDEBUG("WS:CLIENT_DISCONNECTED:" + num);
-      break;
-    }
-    case WStype_CONNECTED: {
-      serialDEBUG("WS:CLIENT_CONNECTED:" + String(num) + ":" + webSocket.remoteIP(num).toString() + (char*)payload);
-      break;
-    }
-    case WStype_TEXT: {
-      JsonDocument json;
-      if (deserializeJson(json, payload)) {
-        serialDEBUG("WS:JSON_PARSING_ERROR");
-        break;
-      }
-
-    }
-    default: {
+  case WStype_DISCONNECTED: {
+    serialDEBUG("WS:CLIENT_DISCONNECTED:" + String(num));
+    break;
+  }
+  case WStype_CONNECTED: {
+    serialDEBUG("WS:CLIENT_CONNECTED:" + String(num) + ":" + webSocket.remoteIP(num).toString() + (char*)payload);
+    break;
+  }
+  case WStype_TEXT: {
+    JsonDocument json;
+    if (deserializeJson(json, payload)) {
+      serialDEBUG("WS:JSON_PARSING_ERROR");
       break;
     }
   }
+  default: {
+    break;
+  }
+  }
 }
 
-void handleRoot() {
-  server.send_P(200, "text/html", mainPage);
-}
+void handleRoot() { server.send_P(200, "text/html", mainPage); }
 
 bool scanNetworks() {
   int networkCount = WiFi.scanNetworks();
@@ -126,26 +136,19 @@ bool scanNetworks() {
 
   if (networkCount == 0) {
     return false;
-  } else {
-    for (int i = 0; i < networkCount; ++i) {
-      ssidList += WiFi.SSID(i);
-      ssidList += ":";
-    }
+  }
+  for (uint8_t i = 0; i < networkCount; ++i) {
+    ssidList += WiFi.SSID(i);
+    ssidList += ":";
   }
 
   ssidList.remove(ssidList.length() - 1);
   serialDEBUG("WIFI:LIST:" + ssidList);
 
-  if (ssidList.indexOf(ssid) != -1) {
-    return true;
-  } else {
-    return false;
-  }
+  return ssidList.indexOf(ssid) != -1;
 }
 
-void serialPOST(String msg) {
-  Serial.println("POST:" + msg);
-}
+void serialPOST(String msg) { Serial.println("POST:" + msg); }
 
 String serialGET() {
   checkTimer = millis();

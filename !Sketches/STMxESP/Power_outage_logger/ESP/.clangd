@@ -1,0 +1,43 @@
+CompileFlags:
+  Add:
+    [
+      -Wall,
+      -Wextra,
+      -Wpedantic,
+      -Wconversion,
+      -Wsign-conversion,
+      -Wshadow,
+      -DPROGMEM=,
+    ]
+  Remove:
+    [
+      -mlongcalls,
+      -mtext-section-literals,
+      -falign-functions=*,
+      -free,
+      -fipa-pta,
+    ]
+
+Diagnostics:
+  ClangTidy:
+    Add:
+      - bugprone-*
+      - performance-*
+      - readability-*
+      - modernize-*
+      - cppcoreguidelines-*
+    Remove:
+      - modernize-avoid-c-arrays
+      - modernize-make-unique
+      - modernize-make-shared
+      - modernize-pass-by-value
+      - modernize-use-trailing-return-type
+      - modernize-use-nodiscard
+      - cppcoreguidelines-pro-type-reinterpret-cast
+      - cppcoreguidelines-pro-type-cstyle-cast
+      - cppcoreguidelines-avoid-non-const-global-variables
+      - cppcoreguidelines-avoid-magic-numbers
+      - cppcoreguidelines-init-variables
+      - readability-magic-numbers
+      - readability-isolate-declaration
+      - bugprone-easily-swappable-parameters
