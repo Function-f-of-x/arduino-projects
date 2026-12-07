@@ -11,7 +11,10 @@ IncludeCategories:
   - Regex:           '^".*"'
     Priority:        2
     SortPriority:    2
-  - Regex:           '^<.*>'
+  - Regex:           '^<[^>]+\.h>'
     Priority:        3
     SortPriority:    3
+  - Regex:           '^<[^>]+(?<!\.h)>'
+    Priority:        4
+    SortPriority:    4
 

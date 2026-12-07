@@ -4,3 +4,16 @@ PointerAlignment: Left
 ReferenceAlignment: Pointer
 DerivePointerAlignment: false
 
+IncludeCategories:
+  - Regex:           '^<Arduino\.h>'
+    Priority:        1
+    SortPriority:    1
+  - Regex:           '^".*"'
+    Priority:        2
+    SortPriority:    2
+  - Regex:           '^<[^>]+\.h>'
+    Priority:        3
+    SortPriority:    3
+  - Regex:           '^<[^>]+(?<!\.h)>'
+    Priority:        4
+    SortPriority:    4

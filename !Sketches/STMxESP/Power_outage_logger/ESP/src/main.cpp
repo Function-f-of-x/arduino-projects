@@ -4,21 +4,21 @@
 #include <ESP8266WiFi.h>
 #include <LittleFS.h>
 #include <WebSocketsServer.h>
-#include <coredecls.h>
-#include <cstdint>
 #include <index.h>
 #include <secrets.h>
-#include <time.h>
-
+#include <ctime>
 
 #define DEBUG_MODE
 
+String readValues();
+void writeValue(int value);
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length);
 void handleRoot();
 bool scanNetworks();
-void serialPOST(String msg);
+void serialPOST(const String& msg);
 String serialGET();
-void serialDEBUG(String msg);
+void serialDEBUG(const String& msg);
+void weAreFucked();
 
 unsigned long connectionTimer;
 unsigned long checkTimer;
@@ -37,11 +37,11 @@ bool isNtpSynced = false;
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("\n\n"); // to divide 74880 baud bootlog garbage from the actual communication
+  serialPOST("BOOTLOG_DONE"); // to divide 74880 baud bootlog garbage from the actual communication
 
   if (!LittleFS.begin()) {
     serialPOST("FAIL:LITTLEFS");
-    while (true) {}
+    weAreFucked();
   }
 
   // WiFi.mode(WIFI_STA);
@@ -85,6 +85,14 @@ void loop() {
   if (Serial.available() != 0) {
     String msg = serialGET();
 
+    if (msg.startsWith("FAIL")) {
+      weAreFucked();
+    } else if (msg.startsWith("WRITE_VALUE:")) {
+      writeValue(msg.substring(static_cast<unsigned int>(msg.indexOf(":")) + 1).toInt());
+    } else if (msg == "REQUEST_VALUES") {
+      serialPOST("PROVIDE_VALUES" + readValues());
+    }
+
     // if (msg == "REQUEST_TIME") {
     //   if (!isNormalMode || millis() - connectionTimer >= 15000) {
     //     serialPOST("NTP_NOT_AVAILABLE");
@@ -103,6 +111,81 @@ void loop() {
     stmConnected = false;
     isWaiting = false;
   }
+}
+
+String readValues() {
+  File file = LittleFS.open("/data.json", "r");
+  if (!file) {
+    serialPOST("FAIL:CANNOT_OPEN_FILE");
+    weAreFucked();
+  }
+
+  JsonDocument json;
+
+  {
+    auto json_error = deserializeJson(json, file);
+    if (json_error) {
+      serialDEBUG("WARNING:CORRUPT_JSON");
+      file.close();
+      return "";
+    }
+  }
+
+  file.close();
+
+  if (!json.is<JsonArray>()) {
+    return "";
+  }
+
+  auto values = json.as<JsonArray>();
+
+  String values_str;
+  values_str.reserve(5632);
+  for (const auto& value : values) {
+    values_str += value.as<String>() += ":";
+  }
+
+  if (values_str.isEmpty()) {
+    return "";
+  }
+
+  values_str.remove(values_str.length() - 1);
+
+  return values_str;
+}
+
+void writeValue(int value) {
+  File file = LittleFS.open("/data.json", "r");
+  if (!file) {
+    serialPOST("FAIL:CANNOT_OPEN_FILE");
+    weAreFucked();
+  }
+
+  JsonDocument json;
+
+  {
+    auto json_error = deserializeJson(json, file);
+    if (json_error) {
+      serialDEBUG("WARNING:CORRUPT_JSON");
+      json.clear();
+    }
+  }
+
+  file.close();
+
+  JsonArray values = json.is<JsonArray>() ? json.as<JsonArray>() : json.to<JsonArray>();
+
+  values.add(value);
+
+  file = LittleFS.open("/data.json", "w");
+
+  if (!file) {
+    serialPOST("FAIL:CANNOT_OPEN_FILE");
+    weAreFucked();
+  }
+
+  serializeJson(json, file);
+  file.close();
 }
 
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, [[maybe_unused]] size_t length) {
@@ -131,7 +214,7 @@ void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, [[maybe_unused
 void handleRoot() { server.send_P(200, "text/html", mainPage); }
 
 bool scanNetworks() {
-  int networkCount = WiFi.scanNetworks();
+  int8_t networkCount = WiFi.scanNetworks();
   String ssidList = "";
 
   if (networkCount == 0) {
@@ -148,7 +231,7 @@ bool scanNetworks() {
   return ssidList.indexOf(ssid) != -1;
 }
 
-void serialPOST(String msg) { Serial.println("POST:" + msg); }
+void serialPOST(const String& msg) { Serial.println("POST:" + msg); }
 
 String serialGET() {
   checkTimer = millis();
@@ -164,10 +247,15 @@ String serialGET() {
   return msg;
 }
 
-void serialDEBUG([[maybe_unused]] String msg) {
+void serialDEBUG([[maybe_unused]] const String& msg) {
 #ifndef DEBUG_MODE
   return;
 #endif
 
   Serial.println("DEBUG:" + msg);
+}
+
+void weAreFucked() {
+  while (true) {
+  }
 }
