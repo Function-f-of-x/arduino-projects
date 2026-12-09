@@ -10,8 +10,8 @@
 
 #define DEBUG_MODE
 
-String readValues();
-void writeValue(int value);
+JsonDocument readValues();
+void writeValue(int value, bool writeNew = false);
 void webSocketEvent(uint8_t num, WStype_t type, uint8_t* payload, size_t length);
 void handleRoot();
 bool scanNetworks();
@@ -37,32 +37,36 @@ bool isNtpSynced = false;
 
 void setup() {
   Serial.begin(115200);
-  serialPOST("BOOTLOG_DONE"); // to divide 74880 baud bootlog garbage from the actual communication
+  Serial.println("\n\n");
 
   if (!LittleFS.begin()) {
     serialPOST("FAIL:LITTLEFS");
     weAreFucked();
   }
 
-  // WiFi.mode(WIFI_STA);
-  // isNormalMode = scanNetworks();
-  // if (isNormalMode) {
-  //   WiFi.begin(ssid, password);
-  //   connectionTimer = millis();
-  //   while (WiFi.status() != WL_CONNECTED) {
-  //     if (Serial.available() != 0) {
-  //       serialGET();
-  //     }
-  //     if (millis() - connectionTimer >= 60000) {
-  //       isNormalMode = false;
-  //       break;
-  //     }
-  //   }
-  // }
-  // if (!isNormalMode) {
-  //   WiFi.mode(WIFI_AP);
-  //   WiFi.softAP("STM32", password);
-  // }
+  if (!LittleFS.exists("/data.json")) {
+    writeValue(0, true);
+  }
+
+  WiFi.mode(WIFI_STA);
+  isNormalMode = scanNetworks();
+  if (isNormalMode) {
+    WiFi.begin(ssid, password);
+    connectionTimer = millis();
+    while (WiFi.status() != WL_CONNECTED) {
+      if (Serial.available() != 0) {
+        serialGET();
+      }
+      if (millis() - connectionTimer >= 60000) {
+        isNormalMode = false;
+        break;
+      }
+    }
+  }
+  if (!isNormalMode) {
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("STM32", password);
+  }
 
   // configTzTime("EET-2EEST,M3.5.0/3,M10.5.0/4", "pool.ntp.org", "ru.pool.ntp.org");
   // connectionTimer = millis();
@@ -71,16 +75,16 @@ void setup() {
 
   serialPOST("READY"); //+ (isNormalMode ? WiFi.localIP().toString() : WiFi.softAPIP().toString()));
 
-  // server.on("/", handleRoot);
-  // server.begin();
+  server.on("/", handleRoot);
+  server.begin();
 
-  // webSocket.begin();
-  // webSocket.onEvent(webSocketEvent);
+  webSocket.begin();
+  webSocket.onEvent(webSocketEvent);
 }
 
 void loop() {
-  // server.handleClient();
-  // webSocket.loop();
+  server.handleClient();
+  webSocket.loop();
 
   if (Serial.available() != 0) {
     String msg = serialGET();
@@ -89,8 +93,6 @@ void loop() {
       weAreFucked();
     } else if (msg.startsWith("WRITE_VALUE:")) {
       writeValue(msg.substring(static_cast<unsigned int>(msg.indexOf(":")) + 1).toInt());
-    } else if (msg == "REQUEST_VALUES") {
-      serialPOST("PROVIDE_VALUES" + readValues());
     }
 
     // if (msg == "REQUEST_TIME") {
@@ -113,7 +115,7 @@ void loop() {
   }
 }
 
-String readValues() {
+JsonDocument readValues() {
   File file = LittleFS.open("/data.json", "r");
   if (!file) {
     serialPOST("FAIL:CANNOT_OPEN_FILE");
@@ -127,34 +129,34 @@ String readValues() {
     if (json_error) {
       serialDEBUG("WARNING:CORRUPT_JSON");
       file.close();
-      return "";
+      writeValue(0xB00B5, true);
+      deserializeJson(json, "[]");
+      return json;
     }
   }
 
   file.close();
 
   if (!json.is<JsonArray>()) {
-    return "";
+    writeValue(0, true);
+    deserializeJson(json, "[]");
   }
 
-  auto values = json.as<JsonArray>();
-
-  String values_str;
-  values_str.reserve(5632);
-  for (const auto& value : values) {
-    values_str += value.as<String>() += ":";
-  }
-
-  if (values_str.isEmpty()) {
-    return "";
-  }
-
-  values_str.remove(values_str.length() - 1);
-
-  return values_str;
+  return json;
 }
 
-void writeValue(int value) {
+void writeValue(uint32_t value, bool writeNew = false) {
+  if (writeNew) {
+    File file = LittleFS.open("/data.json", "w");
+    if (!file) {
+      serialPOST("FAIL:CANNOT_OPEN_FILE");
+      weAreFucked();
+    }
+    file.print("[]");
+    file.close();
+    return;
+  }
+
   File file = LittleFS.open("/data.json", "r");
   if (!file) {
     serialPOST("FAIL:CANNOT_OPEN_FILE");
@@ -167,6 +169,8 @@ void writeValue(int value) {
     auto json_error = deserializeJson(json, file);
     if (json_error) {
       serialDEBUG("WARNING:CORRUPT_JSON");
+      file.close();
+      writeValue(0, true);
       json.clear();
     }
   }

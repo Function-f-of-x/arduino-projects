@@ -1,7 +1,5 @@
 #include <Arduino.h>
 #include <RTCLib.h>
-#include <algorithm>
-#include <array>
 #include <charconv>
 #include <ctime>
 #include <string_view>
@@ -10,7 +8,7 @@
 #define BUZZER_PIN PA0
 #define ESP_FLASH_PIN PB12
 
-void parseValues(std::array<uint32_t, 512>& values, std::string_view values_str);
+void printValues(std::string_view values);
 void serialPOST(const String& msg);
 String serialGET();
 void serialDEBUG(const String& msg);
@@ -32,7 +30,7 @@ bool needUserAction = false;
 bool espConnected = false;
 bool isBootLogDone = false;
 
-void setup() {
+void setup() { 
   pinMode(ESP_FLASH_PIN, INPUT_PULLUP);
 
   Serial1.begin(115200);
@@ -60,8 +58,8 @@ void setup() {
 
   serialPOST("READY");
 
-  serialDEBUG(String("WRITE_VALUE:") + rtc.now().unixtime());
-  
+  serialPOST(String("WRITE_VALUE:") + rtc.now().unixtime());
+
   char time_format[] = "DDD, DD MMM YYYY hh:mm:ss";
   if (rtc.isrunning() == 0) {
     rtc.adjust(DateTime(__DATE__, __TIME__));
@@ -74,18 +72,11 @@ void setup() {
 void loop() {
   if (ESPSerial.available() > 0) {
     String msg = serialGET();
-    
+
     if (msg.startsWith("FAIL")) {
       weAreFucked();
-    } else if (msg == "PROVIDE_VALUES") {
-      std::array<uint32_t, 512> values{};
-      parseValues(values, msg.substring(15).c_str());
-      Serial1.println("Предыдущие времена включения:");
-      for (auto& value : values) {
-        char time[] = "DDD, DD MMM YYYY hh:mm:ss";
-        DateTime(value).toString(time);
-        Serial1.println(time);
-      }
+    } else if (msg.startsWith("PROVIDE_VALUES")) {
+      printValues(msg.substring(15).c_str());
     }
 
     // if (needTime) {
@@ -122,18 +113,22 @@ void loop() {
   }
 }
 
-void parseValues(std::array<uint32_t, 512>& values, std::string_view values_str) {
-  size_t count = 0;
+void printValues(std::string_view values) {
+  Serial1.println("Предыдущие времена включения:");
   size_t start = 0;
 
-  while (start < values_str.size()) {
-    size_t end = values_str.find(':', start);
-    std::string_view token = (end == std::string_view::npos) ? values_str.substr(start) : values_str.substr(start, end - start);
+  while (start < values.size()) {
+    if (ESPSerial.available() > 0) {
+      serialGET();
+    }
+    size_t end = values.find(':', start);
+    std::string_view token = (end == std::string_view::npos) ? values.substr(start) : values.substr(start, end - start);
 
     uint32_t value = 0;
     if (auto [ptr, error] = std::from_chars(token.data(), token.data() + token.size(), value); error == std::errc{} && ptr == token.data() + token.size()) {
-      // NOLINTNEXTLINE(cppcoreguidelines-pro-bounds-avoid-unchecked-container-access)
-      values[count++ % values.size()] = value;
+      char time[] = "DDD, DD MMM YYYY hh:mm:ss";
+      DateTime(value).toString(time);
+      Serial1.println(time);
     }
 
     if (end == std::string_view::npos) {
@@ -141,10 +136,6 @@ void parseValues(std::array<uint32_t, 512>& values, std::string_view values_str)
     }
 
     start = end + 1;
-  }
-
-  if (count > values.size()) {
-    std::rotate(values.begin(), values.begin() + (count % values.size()), values.end());
   }
 }
 
@@ -158,12 +149,6 @@ String serialGET() {
   isWaiting = false;
   espConnected = true;
   String msg = ESPSerial.readStringUntil('\n');
-  if (!isBootLogDone) {
-    if (msg == "POST:BOOTLOG_DONE") {
-      isBootLogDone = true;
-    }
-    return "";
-  }
   if (msg.startsWith("GET:") || msg.startsWith("DEBUG:")) {
     return "";
   }
