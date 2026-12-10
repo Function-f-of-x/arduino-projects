@@ -13,8 +13,8 @@
     }
 
     body {
-      font-family: 'Segoe UI', Tahoma, sans-serif;
       background: hsl(222, 47%, 11%);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       color: #eee;
       display: flex;
       justify-content: center;
@@ -22,6 +22,11 @@
       min-height: 100vh;
     }
 
+    @media (min-width: 2000px) {
+      .container {
+        transform: scale(1.6);
+      }
+    }
 
     .container {
       text-align: center;
@@ -33,30 +38,48 @@
       width: auto;
       overflow-y: auto;
       scrollbar-gutter: stable;
+      scrollbar-color: hsl(222, 48%, 21%) hsl(222, 47%, 14%);
     }
 
+    
+
     .item {
-      text-align: center;
-      min-width: min(calc(80vw - 80px), 400px);
+      font-size: clamp(12px, 2.4vw, 16px);
+      color: hsl(222, 47%, 76%);
+      text-align: left;
+      min-width: min(calc(80vw - 80px), 500px);
       margin-block: 20px;
       background: hsl(222, 47%, 23%);
-      padding: 10px;
+      padding: 10px 30px 10px 10px;
       box-shadow: 6px 6px #00000080;
+    }
+
+    .item::first-letter {
+      text-transform: uppercase;
     }
   </style>
 </head>
 
 <body>
-  <div id="timestamp-list" class="container"></div>
+  <div id="status-bar" class="container"></div>
+  <div id="timestamp-list" class="container">
+    <div class='item'>Понедельник, 28&nbsp;сентября&nbsp;2026 23:59:59</div>
+  </div>
   <script src="https://cdn.jsdelivr.net/npm/dayjs@1/dayjs.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/dayjs@1/locale/ru.js"></script>
   <script>
-    import dayjs from 'dayjs';
-    import 'dayjs/locale/en';
-
+    dayjs.locale('ru');
     const webSocket = window.location.hostname == "" ? new WebSocket('ws://localhost:0') : new WebSocket('ws://' + window.location.hostname + ':81');
     const timestampList = document.getElementById("timestamp-list");
 
     const delay = async (ms) => { await new Promise(resolve => setTimeout(resolve, ms)); }
+
+    for (let i = 1; i <= 15; i++) {
+      const item = document.createElement('div');
+      item.classList.add('item');
+      item.textContent = dayjs(Math.floor((Math.random() * Date.now()))).format('dddd, DD\u00A0MMMM\u00A0YYYY HH:mm:ss');
+      timestampList.appendChild(item);
+    }
 
 
     let wsConnected = false;
@@ -75,8 +98,7 @@
       if (command == "newTimestampArray") {
         const timestamps = data.timestampArray;
         timestamps.forEach(timestamp => {
-          let date = new Date(timestamp * 1000);
-          let dateStr = dayjs.locale('en').format('ddd, DD MMM YYYY HH:mm:ss');
+          let dateStr = window.dayjs(timestamp * 1000).format('ddd, DD MMM YYYY HH:mm:ss');
         });
       }
     }
